@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Quỹ đạo Cycloid</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        /* Custom scrollbar for control panel */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+    <div class="max-w-5xl w-full">
+        <!-- Header -->
+        <header class="mb-6 text-center md:text-left">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Mô phỏng Chuyển động Bánh xe</h1>
+            <p class="text-gray-600">Khảo sát quỹ đạo của tâm trục và một điểm trên vành bánh xe so với hệ quy chiếu mặt đất.</p>
+        </header>
+
+        <!-- Main Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Canvas Area (takes up 2 columns on large screens) -->
+            <div class="lg:col-span-2 relative">
+                <canvas id="simCanvas" height="400"></canvas>
+                <!-- Nút Play/Pause nổi trên canvas ở mobile -->
+                <button id="floatingPlayBtn" class="lg:hidden absolute bottom-4 right-4 bg-blue-600 text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center text-xl active:bg-blue-700">
+                    <i class="fas fa-play"></i>
+                </button>
+            </div>
+
+            <!-- Control Panel -->
+            <div class="bg-white p-6 rounded-lg shadow-md flex flex-col gap-6">
+                
+                <div>
+                    <h2 class="text-xl font-semibold text-gray-800 mb-4 border-b pb-2"><i class="fas fa-sliders-h mr-2 text-blue-500"></i>Điều khiển</h2>
+                    <div class="flex gap-2 mb-4 hidden lg:flex">
+                        <button id="playBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded transition duration-200">
+                            <i class="fas fa-play mr-2"></i> Chạy
+                        </button>
+                        <button id="resetBtn" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded transition duration-200">
+                            <i class="fas fa-redo-alt mr-2"></i> Khôi phục
+                        </button>
+                    </div>
+                    <div class="lg:hidden flex gap-2 mb-4">
+                        <button id="resetBtnMobile" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded transition duration-200">
+                            <i class="fas fa-redo-alt mr-2"></i> Đặt lại từ đầu
+                        </button>
+                    </div>
+
+                    <!-- Tốc độ -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tốc độ xe: <span id="speedValue" class="font-bold text-blue-600">Bình thường</span></label>
+                        <input type="range" id="speedSlider" min="1" max="5" value="2" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                    </div>
+                </div>
+
+                <!-- Hiển thị quỹ đạo -->
+                <div>
+                    <h3 class="text-md font-semibold text-gray-800 mb-3">Hiển thị Quỹ đạo</h3>
+                    
+                    <label class="flex items-center cursor-pointer mb-3 p-2 hover:bg-gray-50 rounded">
+                        <div class="relative">
+                            <input type="checkbox" id="showCenterPath" class="sr-only" checked>
+                            <div class="block bg-gray-300 w-10 h-6 rounded-full toggle-bg"></div>
+                            <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform translate-x-4 bg-blue-500"></div>
+                        </div>
+                        <div class="ml-3 flex items-center">
+                            <div class="w-4 h-1 bg-blue-500 mr-2 rounded"></div>
+                            <span class="text-sm text-gray-700">Trục bánh xe (Đường thẳng)</span>
+                        </div>
+                    </label>
+
+                    <label class="flex items-center cursor-pointer p-2 hover:bg-gray-50 rounded">
+                        <div class="relative">
+                            <input type="checkbox" id="showRimPath" class="sr-only" checked>
+                            <div class="block bg-gray-300 w-10 h-6 rounded-full toggle-bg"></div>
+                            <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform translate-x-4 bg-red-500"></div>
+                        </div>
+                        <div class="ml-3 flex items-center">
+                            <svg width="20" height="10" class="mr-2">
+                                <path d="M0,8 Q10,0 20,8" fill="none" stroke="#ef4444" stroke-width="2"/>
+                            </svg>
+                            <span class="text-sm text-gray-700">Điểm trên vành (Cycloid)</span>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Kết luận vật lý -->
+                <div class="mt-auto bg-blue-50 p-4 rounded border border-blue-100">
+                    <h4 class="text-sm font-bold text-blue-800 mb-2"><i class="fas fa-book-open mr-1"></i> Kết luận (Hệ QC Mặt đất)</h4>
+                    <ul class="text-xs text-blue-700 space-y-1">
+                        <li>• <b>Trục xe:</b> Chuyển động tịnh tiến thẳng.</li>
+                        <li>• <b>Điểm trên vành:</b> Vừa quay vừa tịnh tiến tạo ra đường <b>Cycloid</b>.</li>
+                        <li>• Khi điểm chạm đất, vận tốc tức thời của nó bằng 0.</li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* CSS cho nút toggle */
+        input:checked ~ .dot {
+            transform: translateX(100%);
+        }
+        input:checked#showCenterPath ~ .dot { background-color: #3b82f6; }
+        input:checked#showRimPath ~ .dot { background-color: #ef4444; }
+        input:not(:checked) ~ .dot { background-color: #fff; transform: translateX(0); }
+        input:checked ~ .toggle-bg { background-color: #bfdbfe; }
+        input:checked#showRimPath ~ .toggle-bg { background-color: #fecaca; }
+    </style>
+
+    <script>
+        // Lấy các element DOM
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const playBtn = document.getElementById('playBtn');
+        const floatingPlayBtn = document.getElementById('floatingPlayBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resetBtnMobile = document.getElementById('resetBtnMobile');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const showCenterPathBox = document.getElementById('showCenterPath');
+        const showRimPathBox = document.getElementById('showRimPath');
+
+        // Các biến trạng thái của mô phỏng
+        let isPlaying = false;
+        let animationId;
+        
+        // Thông số vật lý
+        const R = 40; // Bán kính bánh xe
+        let startX = R + 10; // Vị trí bắt đầu x
+        let distance = 0; // Quãng đường đã đi
+        let speed = 2; // Tốc độ mặc định
+        let groundY; // Tọa độ Y của mặt đất (được tính lại khi resize)
+
+        // Lưu trữ quỹ đạo
+        let centerPath = [];
+        let rimPath = [];
+
+        // Điều chỉnh kích thước canvas phù hợp với container
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            // Chiều cao cố định hoặc theo tỷ lệ
+            groundY = canvas.height - 50; 
+            drawFrame(); // Vẽ lại sau khi resize
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Khởi tạo trạng thái ban đầu
+        function init() {
+            distance = 0;
+            centerPath = [];
+            rimPath = [];
+            startX = R + 10;
+            isPlaying = false;
+            updatePlayButtons();
+            cancelAnimationFrame(animationId);
+            resizeCanvas();
+        }
+
+        // Cập nhật text tốc độ
+        const speedLabels = ["Rất chậm", "Chậm", "Bình thường", "Nhanh", "Rất nhanh"];
+        speedSlider.addEventListener('input', (e) => {
+            speed = parseInt(e.target.value);
+            speedValue.textContent = speedLabels[speed - 1];
+            // Nếu đang chạy thì có thể cần điều chỉnh hệ số nhân tốc độ thực tế
+        });
+
+        // Toggle Buttons
+        showCenterPathBox.addEventListener('change', drawFrame);
+        showRimPathBox.addEventListener('change', drawFrame);
+
+        // Xử lý nút Play/Pause
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            updatePlayButtons();
+            
+            if (isPlaying) {
+                // Nếu đã chạy hết màn hình, reset lại trước khi chạy
+                let currentCx = startX + distance;
+                if (currentCx > canvas.width + R) {
+                    distance = 0;
+                    centerPath = [];
+                    rimPath = [];
+                }
+                animate();
+            } else {
+                cancelAnimationFrame(animationId);
+            }
+        }
+
+        function updatePlayButtons() {
+            const iconClass = isPlaying ? 'fa-pause' : 'fa-play';
+            const text = isPlaying ? ' Tạm dừng' : ' Chạy';
+            
+            playBtn.innerHTML = `<i class="fas ${iconClass} mr-2"></i>${text}`;
+            if(isPlaying) {
+                playBtn.classList.replace('bg-blue-600', 'bg-yellow-500');
+                playBtn.classList.replace('hover:bg-blue-700', 'hover:bg-yellow-600');
+            } else {
+                playBtn.classList.replace('bg-yellow-500', 'bg-blue-600');
+                playBtn.classList.replace('hover:bg-yellow-600', 'hover:bg-blue-700');
+            }
+
+            floatingPlayBtn.innerHTML = `<i class="fas ${iconClass}"></i>`;
+            if(isPlaying) {
+                floatingPlayBtn.classList.replace('bg-blue-600', 'bg-yellow-500');
+                floatingPlayBtn.classList.replace('active:bg-blue-700', 'active:bg-yellow-600');
+            } else {
+                floatingPlayBtn.classList.replace('bg-yellow-500', 'bg-blue-600');
+                floatingPlayBtn.classList.replace('active:bg-yellow-600', 'active:bg-blue-700');
+            }
+        }
+
+        playBtn.addEventListener('click', togglePlay);
+        floatingPlayBtn.addEventListener('click', togglePlay);
+        resetBtn.addEventListener('click', init);
+        resetBtnMobile.addEventListener('click', init);
+
+        // Logic Toán học & Vẽ
+        function drawFrame() {
+            // Xóa toàn bộ canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Vẽ mặt đất
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#4b5563'; // gray-600
+            ctx.stroke();
+
+            // Vẽ các vạch chia khoảng cách trên mặt đất (chu kỳ = chu vi = 2 * PI * R)
+            const chuKy = 2 * Math.PI * R;
+            ctx.fillStyle = '#9ca3af';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            for(let i=0; i<5; i++) {
+                let tickX = startX + i * chuKy;
+                if(tickX < canvas.width) {
+                    ctx.beginPath();
+                    ctx.moveTo(tickX, groundY);
+                    ctx.lineTo(tickX, groundY + 5);
+                    ctx.stroke();
+                    if(i > 0) ctx.fillText(`${i} chu kỳ`, tickX, groundY + 18);
+                }
+            }
+
+            // Tính toán vị trí hiện tại
+            let cx = startX + distance;
+            let cy = groundY - R;
+            
+            // Góc quay: quãng đường / bán kính.
+            // Trong canvas, góc tăng quay cùng chiều kim đồng hồ (hợp lý khi xe tiến về phải)
+            let angle = distance / R; 
+            
+            // Tọa độ điểm trên vành. 
+            // Giả sử lúc đầu điểm nằm chạm đất (góc PI/2 trong hệ tọa độ canvas Y hướng xuống)
+            let initialAngle = Math.PI / 2;
+            let px = cx + R * Math.cos(initialAngle + angle);
+            let py = cy + R * Math.sin(initialAngle + angle);
+
+            // Lưu trữ quỹ đạo (nếu đang chạy để tránh lưu điểm trùng lặp khi dừng)
+            if (isPlaying) {
+                // Tối ưu: Chỉ lưu nếu điểm mới cách điểm cũ đủ xa
+                if (centerPath.length === 0 || distance - (centerPath[centerPath.length-1].d || 0) > 1) {
+                    centerPath.push({x: cx, y: cy, d: distance});
+                    rimPath.push({x: px, y: py});
+                }
+            }
+
+            // 2. Vẽ quỹ đạo tâm (Đường thẳng màu xanh)
+            if (showCenterPathBox.checked && centerPath.length > 1) {
+                ctx.beginPath();
+                ctx.moveTo(centerPath[0].x, centerPath[0].y);
+                for (let i = 1; i < centerPath.length; i++) {
+                    ctx.lineTo(centerPath[i].x, centerPath[i].y);
+                }
+                ctx.strokeStyle = 'rgba(59, 130, 246, 0.5)'; // blue-500 mờ
+                ctx.lineWidth = 3;
+                ctx.setLineDash([5, 5]); // Nét đứt
+                ctx.stroke();
+                ctx.setLineDash([]); // Reset
+            }
+
+            // 3. Vẽ quỹ đạo điểm trên vành (Đường Cycloid màu đỏ)
+            if (showRimPathBox.checked && rimPath.length > 1) {
+                ctx.beginPath();
+                ctx.moveTo(rimPath[0].x, rimPath[0].y);
+                for (let i = 1; i < rimPath.length; i++) {
+                    ctx.lineTo(rimPath[i].x, rimPath[i].y);
+                }
+                ctx.strokeStyle = '#ef4444'; // red-500
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // 4. Vẽ bánh xe
+            // Bánh xe
+            ctx.beginPath();
+            ctx.arc(cx, cy, R, 0, Math.PI * 2);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#1f2937'; // gray-800
+            ctx.fillStyle = 'rgba(243, 244, 246, 0.8)'; // Xám nhạt trong suốt
+            ctx.fill();
+            ctx.stroke();
+
+            // Vẽ nan hoa (để thấy bánh xe đang quay)
+            for(let i=0; i<4; i++) {
+                let spokeAngle = initialAngle + angle + (i * Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + R * Math.cos(spokeAngle), cy + R * Math.sin(spokeAngle));
+                ctx.strokeStyle = '#d1d5db'; // gray-300
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+
+            // Nối từ tâm ra điểm đánh dấu
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.strokeStyle = '#6b7280'; // gray-500
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Tâm bánh xe (chấm xanh)
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#3b82f6'; // blue-500
+            ctx.fill();
+
+            // Điểm trên vành (chấm đỏ)
+            ctx.beginPath();
+            ctx.arc(px, py, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ef4444'; // red-500
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // Vòng lặp animation
+        function animate() {
+            if (!isPlaying) return;
+
+            // Tính toán tốc độ thực tế dựa trên slider (từ 1 đến 5)
+            // Slider value 3 = speed 2 (bình thường)
+            const actualSpeed = (speed * 0.8); 
+            
+            distance += actualSpeed;
+
+            // Nếu xe chạy khuất màn hình thì dừng lại
+            let cx = startX + distance;
+            if (cx > canvas.width + R) {
+                isPlaying = false;
+                updatePlayButtons();
+            }
+
+            drawFrame();
+
+            if (isPlaying) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+
+        // Khởi động khi tải xong
+        window.onload = () => {
+            init();
+            // Vẽ lần đầu tiên để hiện trạng thái tĩnh
+            setTimeout(drawFrame, 100); 
+        };
+
+    </script>
+</body>
+</html>
+
+
+
